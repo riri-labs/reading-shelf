@@ -273,12 +273,33 @@ select{font:16px "Gowun Dodum",sans-serif;color:var(--ink);background:var(--pape
 @media (max-width:420px){.dhero{grid-template-columns:96px 1fr}.dhero h2{font-size:26px}}
 @media (max-width:420px){.tabs button{font-size:16px}.two{grid-template-columns:1fr}.months{gap:2px}}
 @media (prefers-reduced-motion:reduce){.spine{transition:none}}
+.subtabs{display:flex;gap:6px;margin-top:18px;flex-wrap:wrap}
+.subtabs button{font:700 17px Gaegu,sans-serif;border:2px solid var(--line);border-radius:99px;padding:6px 16px;background:var(--paper);color:var(--ink);cursor:pointer;min-height:40px}
+.subtabs button small{font:13px Jua,sans-serif;color:var(--soft)}
+.subtabs button[aria-selected=true]{background:var(--pinkdeep);border-color:var(--pinkdeep);color:#fff}
+.subtabs button[aria-selected=true] small{color:#fff}
+.vtitle{font:700 26px Gaegu,sans-serif;margin:24px 4px 4px}
+.vtitle:empty{display:none}
+.bnav{position:fixed;left:0;right:0;bottom:0;z-index:25;display:grid;grid-template-columns:repeat(3,1fr);background:var(--paper);border-top:2px solid var(--line);padding:6px 0 calc(6px + env(safe-area-inset-bottom,0px));box-shadow:0 -4px 14px rgba(200,140,160,.12)}
+.bnav button{border:0;background:none;font:700 15px Gaegu,sans-serif;color:var(--soft);display:flex;flex-direction:column;align-items:center;cursor:pointer;min-height:48px}
+.bnav button span{font-size:21px;line-height:1.15;filter:grayscale(.8);opacity:.6}
+.bnav button[aria-current=page]{color:var(--pinkdeep)}
+.bnav button[aria-current=page] span{filter:none;opacity:1}
+.fab{position:fixed;right:max(18px,calc(50vw - 362px));bottom:calc(78px + env(safe-area-inset-bottom,0px));z-index:26;width:58px;height:58px;border-radius:50%;border:3px solid #fff;background:var(--pinkdeep);color:#fff;font:700 34px/1 Jua,sans-serif;box-shadow:0 6px 16px rgba(200,90,120,.35);cursor:pointer}
+body{padding-bottom:calc(70px + env(safe-area-inset-bottom,0px))}
+body.hasTimer .fab{bottom:calc(158px + env(safe-area-inset-bottom,0px))}
+.timerbar{bottom:calc(62px + env(safe-area-inset-bottom,0px))!important}
+.book{cursor:pointer}
+.book .review{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.dacts .warn{background:#ffd9df;border-color:#f3a9b6}
+footer{padding-bottom:84px!important}
+body.hasTimer footer{padding-bottom:170px!important}
 </style>
 
 </head>
 <body>
 <div class="wrap">
-  <header class="cover">
+  <header class="cover" id="homeHead">
     <span class="tape"></span>
     <img id="heroImg" alt="">
     <div>
@@ -302,7 +323,7 @@ select{font:16px "Gowun Dodum",sans-serif;color:var(--ink);background:var(--pape
     <p class="meta" id="setMsg" style="margin:0"></p>
   </section>
 
-  <section class="shelfbox" aria-label="내 책장">
+  <section class="shelfbox" id="shelfBox" aria-label="내 책장">
     <span class="tape"></span>
     <div class="stats">
       <div class="big" id="sYear">0권</div>
@@ -321,15 +342,15 @@ select{font:16px "Gowun Dodum",sans-serif;color:var(--ink);background:var(--pape
     <div id="shelf"></div>
   </section>
 
-  <div class="tabs" role="tablist">
-    <button role="tab" id="t-reading" data-tab="reading">읽는 중<small id="c-reading">0</small></button>
-    <button role="tab" id="t-read" data-tab="read">다 읽음<small id="c-read">0</small></button>
-    <button role="tab" id="t-want" data-tab="want">읽을 책<small id="c-want">0</small></button>
-    <button role="tab" id="t-stats" data-tab="stats">기록장<small>통계</small></button>
+  <div class="subtabs" id="subtabs" role="tablist">
+    <button role="tab" data-tab="read">다 읽음 <small id="c-read">0</small></button>
+    <button role="tab" data-tab="want">읽을 책 <small id="c-want">0</small></button>
+    <button role="tab" data-tab="stop">멈춤 <small id="c-stop">0</small></button>
   </div>
+  <h2 class="vtitle" id="vtitle"></h2>
 
   <main class="page">
-    <button class="addbtn" id="openAdd" type="button">＋ 책 추가하기</button>
+    
 
     <form class="panel" id="form" hidden>
       <h2 id="formTitle">새 책 추가</h2>
@@ -393,6 +414,13 @@ select{font:16px "Gowun Dodum",sans-serif;color:var(--ink);background:var(--pape
     <div id="statsView" hidden></div>
   </main>
 
+  <nav class="bnav" id="bnav" aria-label="메뉴">
+    <button data-view="home"><span>🏠</span>홈</button>
+    <button data-view="shelf"><span>📚</span>서재</button>
+    <button data-view="log"><span>📅</span>기록</button>
+  </nav>
+  <button class="fab" id="openAdd" type="button" aria-label="책 추가">＋</button>
+
   <div class="timerbar" id="timerbar" hidden>
     <div class="tbin">
       <img id="tbImg" alt="">
@@ -436,7 +464,7 @@ $('heroImg').src = ICONS[0]; [2, 1, 6].forEach((n, i) => $('fr' + (i + 1)).src =
 { const d = new Date(); $('today').textContent = d.getFullYear()+'. '+(d.getMonth()+1)+'. '+d.getDate()+'. ('+DAYS[d.getDay()]+')'; }
 
 let books = [], settings = {goals:{}};
-let tab = 'reading', tagFilter = '', year = new Date().getFullYear();
+let dConfirm = null, view = 'home', tab = 'read', tagFilter = '', year = new Date().getFullYear();
 let editing = null, formStatus = 'reading', formRating = 0;
 let confirmDel = null, quoteOpen = null, pickId = null, goalEdit = false;
 const drafts = {};
@@ -466,7 +494,7 @@ function renderTop(){
   $('goalfill').style.width = g ? Math.min(100, yRead / g * 100) + '%' : '0';
   $('sReading').textContent = reading.length;
   $('sWant').textContent = want.length;
-  $('c-reading').textContent = reading.length + '권';
+  $('c-stop').textContent = byStatus('stop').length + '권';
   $('c-read').textContent = read.length + '권';
   $('c-want').textContent = want.length + '권';
   $('shelfBadge').textContent = '완독 ' + read.length + '권 · 읽는 중 ' + reading.length + '권';
@@ -485,7 +513,10 @@ function renderTop(){
     for (let i = first; i < onShelf.length; i += per) rows.push(onShelf.slice(i, i + per));
     sh.innerHTML = rows.map((r, i) => `<div class="srow">${i === 0 ? `<img class="sitter" src="${ICONS[0]}" alt="">` : ''}${r.map(spine).join('')}${i === rows.length - 1 && r.length < (i ? per : first) - 1 ? `<img class="sitter" src="${ICONS[8]}" alt="" style="margin-left:auto">` : ''}</div><div class="board"></div>`).join('');
   }
-  document.querySelectorAll('.tabs button').forEach(x => x.setAttribute('aria-selected', x.dataset.tab === tab));
+  document.querySelectorAll('#subtabs button').forEach(x => x.setAttribute('aria-selected', x.dataset.tab === tab));
+  document.querySelectorAll('#bnav button').forEach(x => x.dataset.view === view ? x.setAttribute('aria-current', 'page') : x.removeAttribute('aria-current'));
+  $('homeHead').hidden = view !== 'home'; $('shelfBox').hidden = view !== 'shelf'; $('subtabs').hidden = view !== 'shelf';
+  if (view !== 'home') $('setPanel').hidden = true;
 }
 
 function bookCard(b){
@@ -507,33 +538,32 @@ function bookCard(b){
   const tt = mins(b);
   if (tt) prog += `<p class="timetot">⏱️ 지금까지 ${hm(tt)} 읽었어요</p>`;
   const rev = b.status === 'read' && b.review ? `<p class="review">${esc(b.review)}</p>` : '';
-  const qs = b.quotes.length ? `<ul class="quotes">${b.quotes.map((q,i) => `<li>“${esc(q.t)}”${q.p ? `<small>p.${esc(q.p)}</small>` : ''}<button data-a="qdel" data-id="${id}" data-i="${i}" aria-label="문장 지우기">✕</button></li>`).join('')}</ul>` : '';
-  const qf = quoteOpen === b.id ? `<div class="qform"><textarea id="qt-${id}" maxlength="600" placeholder="마음에 남은 문장을 옮겨 적어요"></textarea><div class="row"><input type="number" min="0" inputmode="numeric" id="qp-${id}" placeholder="쪽" style="width:80px"><button type="button" class="btn ghost" data-a="qcancel" data-id="${id}">취소</button><button type="button" class="btn" data-a="qsave" data-id="${id}">담기</button></div></div>` : '';
-  let acts;
-  if (confirmDel === b.id) acts = `<span class="meta">정말 지울까요?</span><button data-a="cancelDel" data-id="${id}">아니요</button><button class="warn" data-a="del" data-id="${id}">지우기</button>`;
-  else {
-    acts = `<button data-a="open" data-id="${id}">📒 자세히</button>`;
+  const qs = ''; const _qs = b.quotes.length ? `<ul class="quotes">${b.quotes.map((q,i) => `<li>“${esc(q.t)}”${q.p ? `<small>p.${esc(q.p)}</small>` : ''}<button data-a="qdel" data-id="${id}" data-i="${i}" aria-label="문장 지우기">✕</button></li>`).join('')}</ul>` : '';
+  const qf = ''; const _qf = quoteOpen === b.id ? `<div class="qform"><textarea id="qt-${id}" maxlength="600" placeholder="마음에 남은 문장을 옮겨 적어요"></textarea><div class="row"><input type="number" min="0" inputmode="numeric" id="qp-${id}" placeholder="쪽" style="width:80px"><button type="button" class="btn ghost" data-a="qcancel" data-id="${id}">취소</button><button type="button" class="btn" data-a="qsave" data-id="${id}">담기</button></div></div>` : '';
+  let acts = '';
+  {
     if (b.status === 'stop') acts += `<button class="go" data-a="start" data-id="${id}">다시 읽기</button>`;
-    if (b.status === 'want') acts += `<button class="go" data-a="start" data-id="${id}">읽기 시작</button><button data-a="done" data-id="${id}">다 읽었어요</button>`;
-    if (b.status === 'reading') acts += `<button class="go" data-a="timer" data-id="${id}">⏱️ 타이머</button><button class="go" data-a="done" data-id="${id}">다 읽었어요!</button>`;
-    if (b.status === 'reading' || b.status === 'read') acts += `<button data-a="quote" data-id="${id}">✏️ 문장 담기</button>`;
-    acts += `<a href="https://www.aladin.co.kr/search/wsearchresult.aspx?SearchTarget=Book&SearchWord=${encodeURIComponent(b.title + (b.author ? ' ' + b.author : ''))}" target="_blank" rel="noopener">🔎 알라딘에서 보기</a><button data-a="edit" data-id="${id}">${b.status === 'read' ? '별점·소감 고치기' : '고치기'}</button><button class="del" data-a="ask" data-id="${id}">지우기</button>`;
+    if (b.status === 'want') acts += `<button class="go" data-a="start" data-id="${id}">읽기 시작</button>`;
+    if (b.status === 'reading') acts += `<button class="go" data-a="timer" data-id="${id}">⏱️ 타이머</button><button data-a="done" data-id="${id}">다 읽었어요!</button>`;
+    const _old = `<a href="https://www.aladin.co.kr/search/wsearchresult.aspx?SearchTarget=Book&SearchWord=${encodeURIComponent(b.title + (b.author ? ' ' + b.author : ''))}" target="_blank" rel="noopener">🔎 알라딘에서 보기</a><button data-a="edit" data-id="${id}">${b.status === 'read' ? '별점·소감 고치기' : '고치기'}</button><button class="del" data-a="ask" data-id="${id}">지우기</button>`;
   }
-  return `<article class="book${b.status === 'stop' ? ' stopped' : ''}" id="b-${id}" style="--tp:${TAPES[hash(b.id) % TAPES.length]}">${coverUrl(b) ? `<div class="bthumb"><img class="cv" src="${esc(coverUrl(b))}" alt="" referrerpolicy="no-referrer"><img class="stk" src="${iconFor(b)}" alt=""></div>` : `<img src="${iconFor(b)}" alt="">`}<div><h3 data-a="open" data-id="${id}">${esc(b.title)}</h3>${stars}<p class="meta">${meta}</p>${tags}${prog}${rev}${qs}${qf}<div class="acts">${acts}</div></div></article>`;
+  return `<article class="book${b.status === 'stop' ? ' stopped' : ''}" id="b-${id}" style="--tp:${TAPES[hash(b.id) % TAPES.length]}">${coverUrl(b) ? `<div class="bthumb"><img class="cv" src="${esc(coverUrl(b))}" alt="" referrerpolicy="no-referrer"><img class="stk" src="${iconFor(b)}" alt=""></div>` : `<img src="${iconFor(b)}" alt="">`}<div><h3 data-a="open" data-id="${id}">${esc(b.title)}</h3>${stars}<p class="meta">${meta}</p>${tags}${prog}${rev}${qs}${qf}${acts ? `<div class="acts">${acts}</div>` : ''}</div></article>`;
 }
 
 function renderList(){
-  const isStats = tab === 'stats';
-  $('statsView').hidden = !isStats; $('list').hidden = isStats; $('filter').hidden = isStats;
-  $('picker').hidden = tab !== 'want' || !byStatus('want').length;
+  const isStats = view === 'log';
+  $('statsView').hidden = !isStats; $('list').hidden = isStats; $('filter').hidden = isStats || view === 'home';
+  $('vtitle').textContent = view === 'home' ? '📖 지금 읽는 책' : '';
+  const lt = view === 'home' ? 'reading' : tab;
+  $('picker').hidden = isStats || !byStatus('want').length || !(lt === 'want' || (view === 'home' && !byStatus('reading').length));
   if (isStats) { renderStats(); return; }
-  const all = tab === 'reading' ? byStatus('reading').concat(byStatus('stop')) : byStatus(tab);
+  const all = byStatus(lt);
   const tags = [...new Set(all.flatMap(b => b.tags))].sort((a,b) => a.localeCompare(b,'ko'));
   if (tagFilter && !tags.includes(tagFilter)) tagFilter = '';
   $('filter').innerHTML = tags.length ? [`<button class="chip" data-tag="" aria-pressed="${!tagFilter}">전체</button>`].concat(tags.map(t => `<button class="chip" data-tag="${esc(t)}" aria-pressed="${t === tagFilter}">#${esc(t)}</button>`)).join('') : '';
   const items = tagFilter ? all.filter(b => b.tags.includes(tagFilter)) : all;
   if (!items.length) {
-    const msg = {reading:['지금 읽고 있는 책이 없어요.<br>＋ 버튼으로 읽는 책을 적어 볼까요?',2], read:['아직 다 읽은 책이 없어요.<br>첫 책을 책장에 꽂아 봐요!',1], want:['읽고 싶은 책을 찜해 두면<br>여기 모여 있어요.',8]}[tab];
+    const msg = {reading:['지금 읽고 있는 책이 없어요.<br>＋ 버튼으로 읽는 책을 적어 볼까요?',2], read:['아직 다 읽은 책이 없어요.<br>첫 책을 책장에 꽂아 봐요!',1], want:['읽고 싶은 책을 찜해 두면<br>여기 모여 있어요.',8], stop:['잠깐 멈춘 책이 없어요.<br>모두 잘 읽고 있네요!',6]}[lt];
     $('list').innerHTML = `<div class="empty"><img src="${ICONS[msg[1]]}" alt="">${msg[0]}</div>`;
   } else $('list').innerHTML = items.map(bookCard).join('');
   for (const k in drafts) { const el = $(k); if (el) el.value = drafts[k]; }
@@ -583,7 +613,7 @@ function render(){ renderTop(); renderList(); if (!timer || !timer.fin) renderTi
 /* form */
 function showForm(b, focusReview){
   editing = b ? b.id : null;
-  formStatus = b ? b.status : (tab === 'stats' ? 'reading' : tab);
+  formStatus = b ? (b.status === 'stop' ? 'reading' : b.status) : (view === 'shelf' && tab !== 'stop' ? tab : 'reading');
   formRating = b ? b.rating : 0;
   $('formTitle').textContent = b ? '책 정보 고치기' : '새 책 추가';
   $('fTitle').value = b ? b.title : '';
@@ -636,7 +666,9 @@ function flash(id){
   requestAnimationFrame(() => { const el = $('b-' + id); if (el) { el.classList.add('flash'); el.scrollIntoView({behavior:'smooth', block:'center'}); setTimeout(() => el.classList.remove('flash'), 1600); } });
 }
 
-document.querySelector('.tabs').onclick = e => { const t = e.target.closest('[data-tab]'); if (!t) return; tab = t.dataset.tab; tagFilter = ''; confirmDel = null; quoteOpen = null; render(); };
+$('subtabs').onclick = e => { const t = e.target.closest('[data-tab]'); if (!t) return; tab = t.dataset.tab; tagFilter = ''; render(); };
+function go(v){ view = v; tagFilter = ''; hideForm(); render(); scrollTo(0, 0); }
+$('bnav').onclick = e => { const t = e.target.closest('[data-view]'); if (t) go(t.dataset.view); };
 $('openAdd').onclick = () => showForm(null);
 $('cancel').onclick = hideForm;
 $('seg').onclick = e => { const s = e.target.closest('button'); if (s) { formStatus = s.dataset.s; syncForm(); } };
@@ -669,18 +701,19 @@ $('form').addEventListener('submit', e => {
     ...(formMeta.isbn ? formMeta : {}),
     createdAt: old ? old.createdAt : Date.now()
   };
-  tab = s; hideForm(); put(b); flash(b.id);
+  if (s === 'reading') view = 'home'; else { view = 'shelf'; tab = s; } hideForm(); put(b); flash(b.id);
 });
 $('filter').onclick = e => { const c = e.target.closest('[data-tag]'); if (c) { tagFilter = c.dataset.tag; renderList(); } };
 $('list').addEventListener('input', e => { if (e.target.id) drafts[e.target.id] = e.target.value; });
 $('list').onclick = e => {
-  const t = e.target.closest('[data-a]'); if (!t) return;
+  let t = e.target.closest('[data-a]');
+  if (!t) { if (e.target.closest('input,textarea,a,button')) return; const card = e.target.closest('.book'); if (card) openDetail(card.id.slice(2)); return; }
   const b = books.find(x => x.id === t.dataset.id); if (!b) return;
   const a = t.dataset.a;
   if (a === 'open') openDetail(b.id);
   else if (a === 'edit') showForm(b, b.status === 'read');
-  else if (a === 'start') { tab = 'reading'; put({...b, status:'reading', startedAt: today()}); flash(b.id); }
-  else if (a === 'done') { const nb = norm({...b, status:'read', finishedAt: today(), currentPage: b.totalPages || b.currentPage}); tab = 'read'; put(nb); showForm(nb, true); }
+  else if (a === 'start') { view = 'home'; put({...b, status:'reading', startedAt: today()}); flash(b.id); }
+  else if (a === 'done') { const nb = norm({...b, status:'read', finishedAt: today(), currentPage: b.totalPages || b.currentPage}); view = 'shelf'; tab = 'read'; put(nb); openDetail(nb.id); }
   else if (a === 'page') { const k = 'pg-' + b.id; const v = num($(k).value); if (!$(k).value) return; delete drafts[k]; const cp = b.totalPages ? Math.min(v, b.totalPages) : v; put({...b, currentPage: cp, sessions: b.sessions.concat([{d: today(), m: 0, p: cp, at: Date.now()}])}); if (b.totalPages && cp >= b.totalPages) setNote('마지막 쪽까지 왔어요! “다 읽었어요”를 눌러 책장에 꽂아 주세요.'); }
   else if (a === 'timer') startTimer(b);
   else if (a === 'quote') { quoteOpen = b.id; renderList(); setTimeout(() => { const q = $('qt-' + b.id); if (q) q.focus(); }, 50); }
@@ -753,12 +786,12 @@ function renderDetail(){
       <canvas class="cardprev" id="cardCv" width="1080" height="1350"></canvas>
       <div class="row"><span class="meta" id="cardMsg" style="margin-right:auto"></span><button class="btn" data-d="save">이미지 저장</button></div>`;
   }
-  $('detailIn').innerHTML = `<div class="dtop"><button data-d="close">‹ 책장으로</button><span class="hand" style="font-size:20px">책 상세</span></div>
+  $('detailIn').innerHTML = `<div class="dtop"><button data-d="close">‹ 돌아가기</button><span class="hand" style="font-size:20px">책 상세</span></div>
     <div class="dhero"><span class="tape"></span>${coverUrl(b) ? `<div class="dcover hascover"><img class="cv" src="${esc(coverUrl(b))}" alt="${esc(b.title)} 표지" referrerpolicy="no-referrer"><img class="stk" src="${iconFor(b)}" alt=""></div>` : `<div class="dcover" style="background:${PAL[h % PAL.length]}"><img src="${iconFor(b)}" alt=""><b>${esc(b.title)}</b></div>`}
       <div><h2>${esc(b.title)}</h2><p class="meta">${esc(b.author || '지은이 미상')}${period ? ' · ' + period : ''}</p>
       ${b.status === 'read' && b.rating ? `<div class="stars">${starStr(b.rating)}</div>` : ''}
       ${b.tags.length ? `<div class="tagline">${b.tags.map(t => `<span class="tag">#${esc(t)}</span>`).join('')}</div>` : ''}
-      <div class="acts"><a href="https://www.aladin.co.kr/search/wsearchresult.aspx?SearchTarget=Book&SearchWord=${encodeURIComponent(b.title + (b.author ? ' ' + b.author : ''))}" target="_blank" rel="noopener">🔎 알라딘</a><button data-d="edit">고치기</button></div>
+      <div class="acts"><a href="https://www.aladin.co.kr/search/wsearchresult.aspx?SearchTarget=Book&SearchWord=${encodeURIComponent(b.title + (b.author ? ' ' + b.author : ''))}" target="_blank" rel="noopener">🔎 알라딘</a><button data-d="edit">고치기</button>${b.status === 'reading' ? '<button data-d="timer">⏱️ 타이머</button>' : ''}${dConfirm === b.id ? '<button data-d="nodel">아니요</button><button class="warn" data-d="del">정말 지우기</button>' : '<button data-d="ask">지우기</button>'}</div>
       ${assetsApi ? `<div class="covbtns"><button class="chip" data-d="findcover" style="background:var(--butter);border-color:var(--butter)">🔍 표지 찾기</button><label>📷 ${coverUrl(b) ? '사진으로 바꾸기' : '표지 사진 올리기'}<input type="file" id="coverIn" accept="image/*" hidden></label>${coverUrl(b) ? '<button class="chip" data-d="uncover">표지 빼기</button>' : ''}</div><p class="meta" id="coverMsg" style="margin:4px 0 0"></p><div class="results" id="dres"></div>` : ''}</div></div>
     <div class="stseg">${Object.keys(STL).map(k => `<button data-d="st" data-s="${k}" aria-pressed="${b.status === k}">${STL[k]}</button>`).join('')}</div>
     <div class="dstats"><div><b>${hm(mins(b)) === '0분' ? '-' : hm(mins(b))}</b><span>총 독서 시간</span></div><div><b>${b.totalPages ? (b.status === 'read' ? 100 : pct) + '%' : '-'}</b><span>${b.totalPages ? b.totalPages + '쪽 중' : '진행률'}</span></div><div><b>${b.quotes.length + b.notes.length}</b><span>밑줄 · 메모</span></div></div>
@@ -893,6 +926,10 @@ $('detail').addEventListener('click', e => {
   if (d === 'close') closeDetail();
   else if (d === 'tab') { dtab = t.dataset.t; renderDetail(); }
   else if (d === 'edit') { closeDetail(); showForm(b, b.status === 'read'); }
+  else if (d === 'timer') { closeDetail(); startTimer(b); }
+  else if (d === 'ask') { dConfirm = b.id; renderDetail(); }
+  else if (d === 'nodel') { dConfirm = null; renderDetail(); }
+  else if (d === 'del') { dConfirm = null; closeDetail(); remove(b.id); }
   else if (d === 'st') {
     const s = t.dataset.s; if (s === b.status) return;
     const nb = {...b, status: s};
@@ -1113,7 +1150,7 @@ $('pickBtn').onclick = () => {
 };
 $('pickStart').onclick = () => {
   const b = books.find(x => x.id === pickId); if (!b) return;
-  tab = 'reading'; $('pickStart').hidden = true; $('pickName').textContent = '시사가 골라 줄게요'; $('pickLead').textContent = '오늘은 뭘 읽을까?';
+  view = 'home'; $('pickStart').hidden = true; $('pickName').textContent = '시사가 골라 줄게요'; $('pickLead').textContent = '오늘은 뭘 읽을까?';
   put({...b, status:'reading', startedAt: today()}); flash(b.id);
 };
 
@@ -1122,9 +1159,9 @@ function useLocal(msg){
   try { books = JSON.parse(localStorage.getItem('mjg-books') || '[]').map(norm); settings = JSON.parse(localStorage.getItem('mjg-settings') || '{"goals":{}}'); } catch(e){ books = []; }
   setNote(msg); pickStartTab(); render();
 }
-function pickStartTab(){ if (firstLoad) { firstLoad = false; tab = byStatus('reading').length ? 'reading' : 'read'; } }
+function pickStartTab(){ if (firstLoad) { firstLoad = false; view = 'home'; } }
 
-useLocal(getKey() ? '' : '⚙️ 설정에서 카카오 키를 넣으면 책 표지를 검색할 수 있어요.');
+useLocal('');
 addEventListener('storage', e => { if (e.key === 'mjg-books' || e.key === 'mjg-settings') useLocal(''); });
 }
 </script>
