@@ -408,7 +408,7 @@ select{font:16px "Gowun Dodum",sans-serif;color:var(--ink);background:var(--pape
 
   <footer>
     <img id="footImg" src="footer-shisa.png" alt="">
-    <p>개인 사용 전용 · 재배포 금지 · 치이카와 그림 ⓒ 나가노</p>
+    <p>개인 사용 전용 · 배포 및 가공 금지 · 치이카와 ⓒ 나가노</p>
   </footer>
 </div>
 
@@ -474,7 +474,7 @@ function renderTop(){
   document.querySelectorAll('#sortSeg button').forEach(x => x.setAttribute('aria-pressed', x.dataset.o === shelfSort));
   const onShelf = read.concat(reading).sort(shelfSort === 'abc' ? (a,b) => a.title.localeCompare(b.title, 'ko') : (a,b) => ((b.finishedAt || b.startedAt || '') + b.createdAt).localeCompare((a.finishedAt || a.startedAt || '') + a.createdAt));
   const sh = $('shelf');
-  if (!onShelf.length) { sh.innerHTML = `<div class="srow"><img class="sitter" src="${ICONS[0]}" alt=""><div class="emptyshelf">책을 추가하면<br>여기 책장에 꽂혀요</div><img class="sitter" src="${ICONS[1]}" alt=""></div><div class="board"></div>`; return; }
+  if (!onShelf.length) { sh.innerHTML = `<div class="srow"><img class="sitter" src="${ICONS[0]}" alt=""><div class="emptyshelf">책을 추가하면<br>여기 책장에 꽂혀요</div><img class="sitter" src="${ICONS[8]}" alt=""></div><div class="board"></div>`; return; }
   if (shelfView === 'cover') {
     sh.innerHTML = '<div class="covers">' + onShelf.map(b => { const h = hash(b.id); const cu = coverUrl(b); return cu ? `<button class="mini hascover${b.status === 'reading' ? ' reading' : ''}" data-open="${esc(b.id)}" aria-label="${esc(b.title)}"><img class="cv" src="${esc(cu)}" alt="" referrerpolicy="no-referrer"><img class="stk" src="${iconFor(b)}" alt=""></button>` : `<button class="mini${b.status === 'reading' ? ' reading' : ''}" data-open="${esc(b.id)}" style="background:${PAL[h % PAL.length]}"><img src="${iconFor(b)}" alt=""><b>${esc(b.title)}</b></button>`; }).join('') + '</div>';
   } else {
@@ -483,7 +483,7 @@ function renderTop(){
     const first = Math.max(1, Math.floor((W - 80) / 39)), per = Math.max(1, Math.floor(W / 39));
     const rows = [onShelf.slice(0, first)];
     for (let i = first; i < onShelf.length; i += per) rows.push(onShelf.slice(i, i + per));
-    sh.innerHTML = rows.map((r, i) => `<div class="srow">${i === 0 ? `<img class="sitter" src="${ICONS[0]}" alt="">` : ''}${r.map(spine).join('')}${i === rows.length - 1 && r.length < (i ? per : first) - 1 ? `<img class="sitter" src="${ICONS[1]}" alt="" style="margin-left:auto">` : ''}</div><div class="board"></div>`).join('');
+    sh.innerHTML = rows.map((r, i) => `<div class="srow">${i === 0 ? `<img class="sitter" src="${ICONS[0]}" alt="">` : ''}${r.map(spine).join('')}${i === rows.length - 1 && r.length < (i ? per : first) - 1 ? `<img class="sitter" src="${ICONS[8]}" alt="" style="margin-left:auto">` : ''}</div><div class="board"></div>`).join('');
   }
   document.querySelectorAll('.tabs button').forEach(x => x.setAttribute('aria-selected', x.dataset.tab === tab));
 }
