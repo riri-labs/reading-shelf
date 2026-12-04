@@ -164,7 +164,7 @@ textarea{min-height:100px;resize:vertical;background-image:linear-gradient(trans
 .fig b{display:block;font:700 30px/1.1 Gaegu,sans-serif;overflow-wrap:anywhere}
 .fig span{font-size:13px;color:var(--soft)}
 footer{display:flex;gap:12px;align-items:center;padding-block:24px 40px;margin-top:20px;font-size:13px;color:var(--soft)}
-footer img{width:52px;height:52px;object-fit:contain;flex:0 0 auto}
+footer img{width:64px;height:64px;object-fit:contain;flex:0 0 auto}
 .num,.big,.stats b,.goalnum,.mcol b,.fig b,.yr span{font-family:Jua,"Gowun Dodum",sans-serif!important;font-weight:400!important}
 .fig b.star{color:#e9a400}
 .timerbar{position:fixed;left:0;right:0;bottom:0;z-index:20;background:var(--paper);border-top:3px solid var(--butter);box-shadow:0 -4px 0 rgba(255,231,163,.35);padding:10px max(4vw,14px,env(safe-area-inset-right,0px)) calc(10px + env(safe-area-inset-bottom,0px)) max(4vw,14px,env(safe-area-inset-left,0px))}
@@ -403,7 +403,7 @@ select{font:16px "Gowun Dodum",sans-serif;color:var(--ink);background:var(--pape
   </section>
 
   <footer>
-    <img id="footImg" alt="">
+    <img id="footImg" src="footer-shisa.png" alt="">
     <p>개인 사용 전용 페이지입니다(배포·판매하지 않음). 치이카와(ちいかわ) 캐릭터와 그림의 저작권은 나가노(ナガノ) 및 각 권리자에게 있습니다.</p>
   </footer>
 </div>
@@ -429,7 +429,6 @@ const hm = m => { m = Math.round(m); if (m < 60) return m + '분'; const h = Mat
 const mins = b => b.sessions.reduce((t,x) => t + (x.m || 0), 0);
 
 $('heroImg').src = ICONS[0];
-$('footImg').src = ICONS[6];
 { const d = new Date(); $('today').textContent = d.getFullYear()+'. '+(d.getMonth()+1)+'. '+d.getDate()+'. ('+DAYS[d.getDay()]+')'; }
 
 let books = [], settings = {goals:{}};
