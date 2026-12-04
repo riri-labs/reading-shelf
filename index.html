@@ -1038,12 +1038,35 @@ $('fill').onclick = async () => {
       formCover = /^https:\/\//.test(d.thumbnail || '') ? d.thumbnail : '';
       formMeta = {publisher: d.publisher || '', isbn: d.isbn || '', link: /^https:\/\//.test(d.url || '') ? d.url : ''};
       box.innerHTML = ''; showFormCover();
-      fn.textContent = '책 정보를 채웠어요. 쪽수와 태그는 직접 적어 주세요.';
+      fn.textContent = '책 정보를 채웠어요. 쪽수를 찾는 중이에요…';
+      moreInfo(d.isbn).then(x => {
+        const got = [];
+        if (x.pages && !$('fTotal').value) { $('fTotal').value = x.pages; got.push('쪽수'); }
+        if (x.tags.length && !$('fTags').value.trim()) { $('fTags').value = x.tags.join(', '); got.push('태그'); }
+        const miss = [!$('fTotal').value && '쪽수', !$('fTags').value.trim() && '태그'].filter(Boolean);
+        fn.textContent = '책 정보를 채웠어요.' + (got.length ? ' ' + got.join('·') + '도 찾았어요.' : '') + (miss.length ? ' ' + miss.join('와 ') + '는 직접 적어 주세요.' : '');
+      });
     };
   } catch(e) {
     fn.textContent = e && e.code === 'key' ? '카카오 키가 맞지 않아요. ⚙️ 설정에서 REST API 키를 확인해 주세요.' + (e.why ? ' (카카오 답: ' + e.why + ')' : '') : '검색하지 못했어요. 인터넷 연결을 확인하고 다시 눌러 주세요.';
   }
 };
+const CAT_KO = {fiction:'소설', 'juvenile fiction':'청소년 소설', poetry:'시', biography:'전기', history:'역사', science:'과학', philosophy:'철학', psychology:'심리', 'self-help':'자기계발', 'business & economics':'경제·경영', religion:'종교', art:'예술', 'social science':'사회', education:'교육', cooking:'요리', travel:'여행', 'comics & graphic novels':'만화', 'literary collections':'에세이', 'family & relationships':'가족', health:'건강', 'political science':'정치', mathematics:'수학', computers:'컴퓨터', 'true crime':'범죄', thriller:'스릴러', thrillers:'스릴러', mystery:'미스터리', 'mystery & detective':'미스터리', romance:'로맨스', 'science fiction':'SF', fantasy:'판타지', essays:'에세이'};
+async function moreInfo(isbnStr){
+  const out = {pages: 0, tags: []};
+  const isbns = String(isbnStr || '').split(/\s+/).filter(s => /^\d{10}(\d{3})?$/.test(s)).sort((a, b) => b.length - a.length);
+  for (const i of isbns) {
+    try {
+      const r = await fetch('https://www.googleapis.com/books/v1/volumes?q=isbn:' + i);
+      if (!r.ok) continue;
+      const v = (((await r.json()).items || [])[0] || {}).volumeInfo || {};
+      if (v.pageCount > 0 && v.pageCount < 10000) out.pages = v.pageCount;
+      (v.categories || []).forEach(c => String(c).toLowerCase().split(/\s*\/\s*/).forEach(w => { const k = CAT_KO[w]; if (k && !out.tags.includes(k)) out.tags.push(k); }));
+      if (out.pages || out.tags.length) break;
+    } catch (e) {}
+  }
+  return out;
+}
 function showFormCover(){ const p = $('formCoverPrev'); p.innerHTML = formCover ? `<img src="${esc(formCover)}" alt="" referrerpolicy="no-referrer"><button type="button" class="chip" id="fcClear">표지 빼기</button>` : ''; p.hidden = !formCover; const c = $('fcClear'); if (c) c.onclick = () => { formCover = ''; showFormCover(); }; }
 
 /* settings: key, backup */
