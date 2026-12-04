@@ -5,10 +5,10 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#fdf3f1">
 <meta name="robots" content="noindex,nofollow">
-<title>시사네 독서일기</title>
+<title>시사의 책방</title>
 <link rel="icon" href="icon.png">
 <link rel="apple-touch-icon" href="icon.png">
-<meta name="apple-mobile-web-app-title" content="시사네 독서일기">
+<meta name="apple-mobile-web-app-title" content="시사의 책방">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <style>img{max-width:100%}[hidden]{display:none!important}</style>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -280,7 +280,7 @@ select{font:16px "Gowun Dodum",sans-serif;color:var(--ink);background:var(--pape
     <img id="heroImg" alt="">
     <div>
       <p class="date" id="today"></p>
-      <h1>시사네 독서일기</h1>
+      <h1>시사의 책방</h1>
       <p class="sub">시사와 함께 오늘도 한 쪽씩</p>
     </div>
     <button class="setbtn" id="openSet" type="button" aria-label="설정">⚙️</button>
@@ -820,7 +820,7 @@ async function drawCard(b){
     const ch = b.chars.filter(c => !c.arch);
     if (cardInc.chars && ch.length) { sect('🧸 등장인물 ' + ch.length, '#df5c7e'); para(ch.map(c => c.n + (c.r ? ' (' + c.r + ')' : '')).join('\n'), '30px "Gowun Dodum"', '#4a3438', 46, false); }
     y += 40;
-    if (!dry) { ctx.font = '700 34px Gaegu'; ctx.fillStyle = '#8b6f76'; ctx.textAlign = 'right'; ctx.fillText('시사네 독서일기 · ' + fmt(today()), W - P - 30, y + 20); ctx.textAlign = 'left'; }
+    if (!dry) { ctx.font = '700 34px Gaegu'; ctx.fillStyle = '#8b6f76'; ctx.textAlign = 'right'; ctx.fillText('시사의 책방 · ' + fmt(today()), W - P - 30, y + 20); ctx.textAlign = 'left'; }
     return y + 80;
   };
   const Hh = Math.max(1080, Math.ceil(run(true) + 60));
@@ -838,7 +838,7 @@ async function saveCard(b){
   let blob = null;
   try { blob = await new Promise(r => cv.toBlob(r, 'image/png')); } catch(e){}
   if (!blob) { msg.textContent = '저장하지 못했어요. 미리보기 이미지를 길게 눌러 저장해 보세요.'; return; }
-  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = '시사네독서일기_' + b.title.replace(/[\\/:*?"<>|]/g, '').slice(0, 30) + '.png';
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = '시사의책방_' + b.title.replace(/[\\/:*?"<>|]/g, '').slice(0, 30) + '.png';
   document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
   msg.textContent = '저장했어요! 안 보이면 미리보기를 길게 눌러 저장해 주세요.';
 }
@@ -1048,7 +1048,7 @@ $('openSet').onclick = () => { $('setPanel').hidden = !$('setPanel').hidden; $('
 $('saveKey').onclick = () => { try { localStorage.setItem('mjg-kakao', $('kakaoKey').value.trim()); } catch(e){} $('setMsg').textContent = $('kakaoKey').value.trim() ? '키를 저장했어요. 이 기기에서만 쓰여요.' : '키를 지웠어요.'; };
 $('exportBtn').onclick = () => {
   const data = JSON.stringify({app: 'mjg-books', v: 1, at: new Date().toISOString(), books, settings}, null, 1);
-  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([data], {type: 'application/json'})); a.download = '시사네독서일기_백업_' + today() + '.json';
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([data], {type: 'application/json'})); a.download = '시사의책방_백업_' + today() + '.json';
   document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
   $('setMsg').textContent = '백업 파일을 저장했어요.';
 };
@@ -1064,7 +1064,7 @@ $('importIn').onchange = async e => {
     if (j.settings && j.settings.goals) settings = {...settings, goals: {...(settings.goals || {}), ...j.settings.goals}};
     saveLocal(); render();
     $('setMsg').textContent = incoming.length + '권을 불러왔어요.';
-  } catch(err) { $('setMsg').textContent = '이 파일은 불러올 수 없어요. 시사네 독서일기 백업 파일인지 확인해 주세요.'; }
+  } catch(err) { $('setMsg').textContent = '이 파일은 불러올 수 없어요. 시사의 책방 백업 파일인지 확인해 주세요.'; }
   e.target.value = '';
 };
 
