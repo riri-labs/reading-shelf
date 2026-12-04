@@ -755,7 +755,7 @@ function renderDetail(){
       ${b.status === 'read' && b.rating ? `<div class="stars">${starStr(b.rating)}</div>` : ''}
       ${b.tags.length ? `<div class="tagline">${b.tags.map(t => `<span class="tag">#${esc(t)}</span>`).join('')}</div>` : ''}
       <div class="acts"><a href="https://www.aladin.co.kr/search/wsearchresult.aspx?SearchTarget=Book&SearchWord=${encodeURIComponent(b.title + (b.author ? ' ' + b.author : ''))}" target="_blank" rel="noopener">🔎 알라딘</a><button data-d="edit">고치기</button></div>
-      ${assetsApi ? `<div class="covbtns"><label>📷 ${coverUrl(b) ? '사진으로 바꾸기' : '표지 사진 올리기'}<input type="file" id="coverIn" accept="image/*" hidden></label>${coverUrl(b) ? '<button class="chip" data-d="uncover">표지 빼기</button>' : ''}</div><p class="meta" id="coverMsg" style="margin:4px 0 0"></p>` : ''}</div></div>
+      ${assetsApi ? `<div class="covbtns"><button class="chip" data-d="findcover" style="background:var(--butter);border-color:var(--butter)">🔍 표지 찾기</button><label>📷 ${coverUrl(b) ? '사진으로 바꾸기' : '표지 사진 올리기'}<input type="file" id="coverIn" accept="image/*" hidden></label>${coverUrl(b) ? '<button class="chip" data-d="uncover">표지 빼기</button>' : ''}</div><p class="meta" id="coverMsg" style="margin:4px 0 0"></p><div class="results" id="dres"></div>` : ''}</div></div>
     <div class="stseg">${Object.keys(STL).map(k => `<button data-d="st" data-s="${k}" aria-pressed="${b.status === k}">${STL[k]}</button>`).join('')}</div>
     <div class="dstats"><div><b>${hm(mins(b)) === '0분' ? '-' : hm(mins(b))}</b><span>총 독서 시간</span></div><div><b>${b.totalPages ? (b.status === 'read' ? 100 : pct) + '%' : '-'}</b><span>${b.totalPages ? b.totalPages + '쪽 중' : '진행률'}</span></div><div><b>${b.quotes.length + b.notes.length}</b><span>밑줄 · 메모</span></div></div>
     <div class="dtabs">${[['note','기록'],['chars','인물'],['map','관계도'],['card','카드']].map(([k,l]) => `<button data-d="tab" data-t="${k}" aria-pressed="${dtab === k}">${l}</button>`).join('')}</div>
@@ -852,6 +852,27 @@ async function shrink(file){
     return c.toDataURL('image/jpeg', 0.8);
   } finally { URL.revokeObjectURL(url); }
 }
+async function findCover(b){
+  const msg = $('coverMsg'), box = $('dres');
+  if (!getKey()) { msg.textContent = '먼저 ⚙️ 설정에서 카카오 REST API 키를 넣어 주세요.'; return; }
+  msg.textContent = '찾는 중이에요…'; box.innerHTML = '';
+  try {
+    let docs = await kakaoSearch(b.title + (b.author ? ' ' + b.author : ''));
+    if (!docs.length && b.author) docs = await kakaoSearch(b.title);
+    if (!docs.length) { msg.textContent = '검색 결과가 없어요. "고치기"에서 제목을 바꾸거나 📷 사진으로 넣어 주세요.'; return; }
+    msg.textContent = '맞는 책을 눌러 주세요.';
+    box.innerHTML = docs.map((d,i) => `<button type="button" class="res" data-i="${i}">${/^https:\/\//.test(d.thumbnail) ? `<img src="${esc(d.thumbnail)}" alt="" referrerpolicy="no-referrer">` : '<span class="noimg">📕</span>'}<span><b>${esc(d.title)}</b><small>${esc((d.authors || []).join(', '))}${d.publisher ? ' · ' + esc(d.publisher) : ''}${d.datetime ? ' · ' + esc(d.datetime.slice(0,4)) : ''}</small></span></button>`).join('');
+    box.onclick = e => {
+      const t = e.target.closest('.res'); if (!t) return;
+      const d = docs[+t.dataset.i];
+      const cur = books.find(x => x.id === b.id) || b;
+      if (!/^https:\/\//.test(d.thumbnail || '')) { msg.textContent = '이 책은 표지 그림이 없어요. 다른 책을 골라 주세요.'; return; }
+      put({...cur, cover: d.thumbnail, author: cur.author || (d.authors || []).join(', ').slice(0,80), publisher: d.publisher || cur.publisher || '', isbn: d.isbn || cur.isbn || ''});
+    };
+  } catch(e) {
+    msg.textContent = e && e.code === 'key' ? '카카오 키가 맞지 않아요. ⚙️ 설정에서 REST API 키를 확인해 주세요.' : '검색하지 못했어요. 인터넷 연결을 확인하고 다시 눌러 주세요.';
+  }
+}
 $('detail').addEventListener('change', async e => {
   if (e.target.id !== 'coverIn') return;
   const f = e.target.files && e.target.files[0]; const b = books.find(x => x.id === detailId);
@@ -887,6 +908,7 @@ $('detail').addEventListener('click', e => {
   else if (d === 'radd') { const a = $('dr-a').value, c = $('dr-b').value, l = $('dr-l').value.trim(); if (!a || !c || a === c) { setNote('서로 다른 두 사람을 골라 주세요.'); return; } clear('dr-l'); put({...b, rels: b.rels.concat([{id: 'r' + uid(), a, b: c, l: l || '관계'}])}); }
   else if (d === 'rdel') { const r = t.dataset.r; put({...b, rels: b.rels.filter(x => x.id !== r)}); }
   else if (d === 'uncover') put({...b, cover: ''});
+  else if (d === 'findcover') findCover(b);
   else if (d === 'inc') { cardInc[t.dataset.k] = !cardInc[t.dataset.k]; renderDetail(); }
   else if (d === 'save') saveCard(b);
 });
